@@ -20,6 +20,23 @@ https://github.com/IAFahim/tl.motion.git#main
 
 The package compiles only while `com.tl.unity` is installed. It shows `Pose` and `Tint` on a GameObject or an entity, and has the **Motion demo** sample (**Package Manager** > **Tl Motion Pack** > **Samples**).
 
+### On a GameObject
+
+1. Add a track from the **Motion** entries of the Timeline track menu and drag the object into the track header.
+2. Select the Playable Director and click **Add TlStep** (or **TlMove**, **TlSpin**, **TlScale**, **TlTint**). The components are also under **Add Component > Tl > Motion**.
+
+| Clip | On the GameObject |
+|---|---|
+| Step | Starts from the object's own local position and adds **By**. On a loop it carries on from where the last pass ended, and movement by your own code is kept |
+| Move | Writes the local position from **From** to **To**. The highest **Priority** wins when two tracks reach one object |
+| Spin | Turns on top of the resting rotation |
+| Scale | Stretches on top of a uniform scale and replaces a non-uniform one |
+| Tint | Sets `_BaseColor` on the object's renderers through a property block. A child with its own **TlTint** keeps its color |
+
+Put clips that should act at the same time on separate tracks: on one track the first clip wins an overlap, as it does on an entity. Across tracks Steps add up, also on top of a Move.
+
+In Play mode the object stays where the timeline brought it when playback stops or the component is disabled. Rewinding, or editing a clip while it plays, puts it back at the start of the current pass and replays. Outside Play mode, leaving the preview restores the original values.
+
 ## Layout
 
 | Folder | Holds |
@@ -28,7 +45,7 @@ The package compiles only while `com.tl.unity` is installed. It shows `Pose` and
 | `Tl.Unity.Pack.Motion` | The ECS systems that put `Pose` and `Tint` on entities. |
 | `Tl.Unity.Pack.Motion.GameObject` | `TlMove`, `TlStep`, `TlScale`, `TlSpin` and `TlTint` for plain GameObjects. |
 | `Tl.Unity.Pack.Motion.Editor` | Baking and Edit mode tint preview. |
-| `Tl.Pack.Motion.Tests`, `Tl.Unity.Pack.Motion.GameObject.Tests` | Unity tests. |
+| `Tl.Pack.Motion.Tests`, `Tl.Unity.Pack.Motion.Tests`, `Tl.Unity.Pack.Motion.GameObject.Tests` | Unity tests. |
 | `Samples~/MotionDemo` | The demo, with its own tests. |
 
 Each folder is one assembly with the same name. The demo folder has three.

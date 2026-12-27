@@ -5,7 +5,7 @@ using Unity.Entities;
 using UnityEngine;
 using UnityEngine.Playables;
 
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Packs.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.Tests")]
 
 namespace TlPacks.Motion.Editor
 {
