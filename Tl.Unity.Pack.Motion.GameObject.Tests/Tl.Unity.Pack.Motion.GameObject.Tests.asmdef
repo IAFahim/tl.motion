@@ -16,10 +16,16 @@
   ],
   "autoReferenced": false,
   "defineConstraints": [
+    "TL_PACK_UNITY",
     "UNITY_INCLUDE_TESTS",
     "TL_PACK_MOTION"
   ],
   "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_PACK_UNITY"
+    },
     {
       "name": "com.tl.pack.motion",
       "expression": "0.0.0",

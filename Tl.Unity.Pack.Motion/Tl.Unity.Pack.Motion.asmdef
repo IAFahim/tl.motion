@@ -15,10 +15,16 @@
   "allowUnsafeCode": false,
   "autoReferenced": true,
   "defineConstraints": [
+    "TL_PACK_UNITY",
     "TL_PACK_MOTION",
     "TL_GRAPHICS"
   ],
   "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_PACK_UNITY"
+    },
     {
       "name": "com.tl.pack.motion",
       "expression": "0.0.0",
