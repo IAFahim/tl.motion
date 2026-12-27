@@ -11,7 +11,7 @@ Needs the Motion pack next to `com.tl.unity`: Package Manager > **+** > **Add pa
 
 ## First 10 minutes
 
-1. Package Manager > **Tl Unity Playback** > **Samples** > **Motion demo** > **Import**. **Motion Demo** opens
+1. Package Manager > **Tl Motion Pack** > **Samples** > **Motion demo** > **Import**. **Motion Demo** opens
    (`Tl > Samples > Build Motion Demo` rebuilds it). Press **Play**.
 2. Tick **Motion Demo Objects**, select **Sphere**, `Window > Sequencing > Timeline`: **Breathe** has a **Scale** and a **Tint** track.
    In Play, select the Tint clip and change **To**: the sphere takes the new colour on its next loop.
@@ -43,7 +43,7 @@ value for as many ticks as you ask for.
   with Priority, `MotionStep`, `MotionScale`, `MotionYaw`, `MotionTint`) and the `Pose` and `Tint` state. This demo plays all but Step.
   The pack compiles in .NET and in Unity unchanged.
 - Tl adds `Pose` to an object whose timelines reach a Move, Step, Scale or Spin clip and `Tint` only to one that reaches a Tint clip.
-- The Unity adapter (`com.tl.unity/Packs/Motion`, compiled only when the Motion pack is installed) adds `PostTransformMatrix` (identity)
+- The Unity adapter (`Tl.Unity.Pack.Motion` in this package) adds `PostTransformMatrix` (identity)
   and `URPMaterialPropertyBaseColor` (white) at bake time, and its Burst jobs copy `Pose` to `LocalTransform` / `PostTransformMatrix` and
   `Tint` to the URP base colour after Tl's step. `Pose.Has` keeps the object's own transform until a track first writes it.
 - When reusing a posed actor, set its new `LocalTransform` and clear both `Pose` and `TlPacks.Motion.SpinOnTopOfRest` before starting
