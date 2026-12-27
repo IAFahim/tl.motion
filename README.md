@@ -22,15 +22,15 @@ The package compiles only while `com.tl.unity` is installed. The host also holds
 
 ## In .NET
 
-The .NET project builds from inside a tl checkout, where this repository is the submodule `packs/Motion`:
+This repository holds the source. Its .NET project is in tl, at `packs/Motion.DotNet`, and compiles it from the submodule `packs/Motion`:
 
 ```sh
 git clone --recurse-submodules https://github.com/IAFahim/tl.git
-dotnet build tl/packs/Motion -c Release
+dotnet build tl/packs/Motion.DotNet -c Release
 ```
 
 ```xml
-<ProjectReference Include="../tl/packs/Motion/Tl.Pack.Motion.csproj" />
+<ProjectReference Include="../tl/packs/Motion.DotNet/Tl.Pack.Motion.csproj" />
 ```
 
 ## Tests

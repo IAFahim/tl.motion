@@ -8,7 +8,7 @@
 
 ## What this is
 
-The Motion pack of [tl](https://github.com/IAFahim/tl): `com.tl.pack.motion`, assembly `Tl.Pack.Motion`. One C# file, `Motion.cs`, holds the clips, tracks and kinds and is the same on plain .NET and in Unity. The Unity presentation code stays in tl under `unity/com.tl.unity/Packs/Motion`.
+The Motion pack of [tl](https://github.com/IAFahim/tl): `com.tl.pack.motion`, assembly `Tl.Pack.Motion`. One C# file, `Motion.cs`, holds the clips, tracks and kinds and is the same on plain .NET and in Unity. The Unity presentation code stays in tl under `unity/com.tl.unity/Packs/Motion`. The .NET project is tl's `packs/Motion.DotNet`. Add no `.csproj` here: Unity's build reads project files inside a package.
 
 Saved timelines store the assembly name, the namespace and the clip struct names, and scenes store the `.meta` GUIDs. Do not change them.
 
