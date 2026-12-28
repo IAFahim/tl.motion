@@ -376,6 +376,85 @@ namespace TlPacks.Motion.Tests
             }, 151);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MotionCompanionsCanBelongToOneFullPlayerWhilePlaybackStillRestoresAcrossTheWorld(bool scoped)
+        {
+            _made = new GameObject("Snapshot owners");
+            var director = _made.AddComponent<PlayableDirector>();
+            _timeline = FixedTimeline("OwnedStep", 2.0);
+            AddStep(_timeline, 0, 1, new global::Tl.Mathematics.float3(3f, 0f, 0f));
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var image = TimelineSnapshot.Create();
+            var recorder = default(TimelineSnapshotter);
+            try
+            {
+                RunMotionWorld(_made, new float3(3f, 0f, 0f), (_, entities, row, _, frame) =>
+                {
+                    if (frame != 2) return;
+                    var other = entities.Instantiate(row);
+                    Assert.IsTrue(entities.HasComponent<Pose>(other));
+                    var from = entities.GetComponentData<LocalTransform>(row);
+                    var chosen = new[] { row };
+                    var owners = new TimelineCompanionOwners(entities, chosen);
+                    chosen[0] = other;
+                    Assert.IsTrue(recorder.Capture(entities, ref image));
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(5f)));
+                    entities.SetComponentData(other, LocalTransform.FromPosition(new float3(19f)));
+                    var changed = entities.GetComponentData<Pose>(other);
+                    changed.Has ^= 1;
+                    entities.SetComponentData(other, changed);
+                    entities.AddComponent<Disabled>(other);
+                    if (scoped) Assert.IsTrue(recorder.Restore(entities, in image, owners));
+                    else Assert.IsTrue(recorder.Restore(entities, in image));
+                    Assert.AreEqual(from.Position, entities.GetComponentData<LocalTransform>(row).Position);
+                    Assert.AreEqual(scoped ? new float3(19f) : from.Position, entities.GetComponentData<LocalTransform>(other).Position);
+                    Assert.IsTrue(entities.HasComponent<Disabled>(other));
+                    Assert.AreEqual(entities.GetComponentData<Pose>(row).Has, entities.GetComponentData<Pose>(other).Has);
+                }, 3, () => recorder.Dispose());
+            }
+            finally { image.Dispose(); }
+        }
+
+        [Test]
+        public void A_foreign_or_destroyed_companion_owner_cannot_authorize_its_replacement()
+        {
+            _made = new GameObject("Versioned owners");
+            var director = _made.AddComponent<PlayableDirector>();
+            _timeline = FixedTimeline("IdentityStep", 2.0);
+            AddStep(_timeline, 0, 1, new global::Tl.Mathematics.float3(3f, 0f, 0f));
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var image = TimelineSnapshot.Create();
+            var recorder = default(TimelineSnapshotter);
+            try
+            {
+                RunMotionWorld(_made, new float3(4f, 0f, 0f), (_, entities, row, _, frame) =>
+                {
+                    if (frame != 2) return;
+                    var other = entities.Instantiate(row);
+                    var owners = new TimelineCompanionOwners(entities, new[] { row });
+                    Assert.IsTrue(recorder.Capture(entities, ref image));
+                    entities.SetComponentData(other, LocalTransform.FromPosition(new float3(22f)));
+                    using (var second = new World("another scope"))
+                    {
+                        var wrong = new TimelineCompanionOwners(second.EntityManager, Array.Empty<Entity>());
+                        Assert.IsFalse(recorder.Restore(entities, in image, wrong));
+                        Assert.AreEqual(new float3(22f), entities.GetComponentData<LocalTransform>(other).Position);
+                    }
+
+                    entities.DestroyEntity(row);
+                    var replacement = entities.Instantiate(other);
+                    entities.SetComponentData(replacement, LocalTransform.FromPosition(new float3(30f)));
+                    Assert.IsFalse(recorder.Restore(entities, in image, owners));
+                    Assert.AreEqual(new float3(30f), entities.GetComponentData<LocalTransform>(replacement).Position);
+                    Assert.AreEqual(new float3(22f), entities.GetComponentData<LocalTransform>(other).Position);
+                }, 3, () => recorder.Dispose());
+            }
+            finally { image.Dispose(); }
+        }
+
         [TestCase(false, false)]
         [TestCase(true, false)]
         [TestCase(false, true)]
