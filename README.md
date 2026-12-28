@@ -9,6 +9,12 @@ Move, Step, Scale, Spin and Tint clips for [tl](https://github.com/IAFahim/tl) t
 
 When two Move clips play at once, the one with the higher `Priority` wins. Step clips add up.
 
+## Reaching the last sample
+
+Move, Spin, Scale and Tint write **To** exactly on the last tick, including on a one-tick clip. A linear 60-tick Move from 0 to 6 lands at 6 on tick 59. An 18-tick Spin from 0 to 90 lands at 90 on tick 17. Scrubbing backward samples the same pose at the same tick.
+
+Existing timelines use this rule as soon as you upgrade. Earlier ticks sample the stored **Ease** curve at `tick / (length - 1)`. A curve ending away from 1 can jump to **To** on its final tick. To keep a falling 1-to-0 motion smooth, swap **From** and **To** and use a rising 0-to-1 curve. Recompute saved pose hashes and replay comparisons after upgrading all peers together. The timeline files and curve keys need no conversion. Step still accumulates its per-tick delta.
+
 ## In Unity
 
 Install the host first, then this package, with Package Manager > **+** > **Install package from git URL**. Both must be current: an older `com.tl.unity` still carries Motion's Unity code, and Unity then reports duplicate assemblies.

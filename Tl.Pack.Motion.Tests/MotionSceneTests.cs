@@ -21,7 +21,7 @@ namespace Tl.Pack.Motion.Tests
 {
     public class MotionSceneTests
     {
-        const ulong CliHash = 8135196821926729955UL;
+        const ulong CliHash = 16020710923590891551UL;
 
         [Test]
         public void TheTimelineCatalogIncludesEveryInstalledPackKind()
@@ -195,7 +195,7 @@ namespace Tl.Pack.Motion.Tests
                     Assert.AreEqual(1f, sampled.Evaluate(1), data.MenuName);
                 }
                 At(director, 0, new Vector3(6, 0, 3));
-                At(director, 59, new Vector3(6, 0, 3 + 3 * (59f / 60)));
+                At(director, 59, new Vector3(6, 0, 6));
                 At(director, 0, new Vector3(6, 0, 3));
             });
         }
@@ -220,7 +220,9 @@ namespace Tl.Pack.Motion.Tests
                 data.WriteClip(saved, 0);
                 CollectionAssert.AreEqual(bytes, saved);
                 At(director, 0, new Vector3(6, 0, 6));
-                At(director, 59, new Vector3(6, 0, 6 - 3 * (59f / 60)));
+                At(director, 58, new Vector3(6, 0, 6 - 3 * (58f / 59)));
+                At(director, 59, new Vector3(6, 0, 6));
+                At(director, 58, new Vector3(6, 0, 6 - 3 * (58f / 59)));
             });
         }
 
@@ -235,9 +237,9 @@ namespace Tl.Pack.Motion.Tests
             var data = global::Tl.Unity.Editor.TlSceneRunner.Read(File.ReadAllBytes(Path.Combine(folder, "crowd.scene.json")), library);
             var seen = new Dictionary<int, ulong>();
             var hash = global::Tl.Unity.Editor.TlSceneRunner.Run(data, library, 600, (step, h) => seen[step] = h);
-            Assert.AreEqual(4483540017221611796UL, seen[150]);
-            Assert.AreEqual(3023856772940684917UL, seen[300]);
-            Assert.AreEqual(18173102685482712549UL, seen[450]);
+            Assert.AreEqual(5757853526201358503UL, seen[150]);
+            Assert.AreEqual(3102900473566384015UL, seen[300]);
+            Assert.AreEqual(13734267214361596210UL, seen[450]);
             Assert.AreEqual(CliHash, hash);
         }
     }

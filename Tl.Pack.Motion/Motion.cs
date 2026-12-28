@@ -18,12 +18,25 @@ namespace Tl.Pack.Motion
             A = a;
         }
 
-        public static Rgba Lerp(Rgba a, Rgba b, float t) => new Rgba(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
+        public static Rgba Lerp(Rgba a, Rgba b, float t)
+        {
+            if (t == 1f) return b;
+            if (t == 0f) return a;
+            return new Rgba(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
+        }
     }
 
     public static class Ease
     {
-        public static float3 Lerp(float3 a, float3 b, float t) => a + (b - a) * t;
+        internal static float Weight(int tick, int length, TlCurve curve)
+            => tick >= length - 1 ? 1f : curve.Evaluate(tick / (float)(length - 1));
+
+        public static float3 Lerp(float3 a, float3 b, float t)
+        {
+            if (t == 1f) return b;
+            if (t == 0f) return a;
+            return a + (b - a) * t;
+        }
     }
 
     [TlState]
@@ -163,7 +176,7 @@ namespace Tl.Pack.Motion
     {
         [Feeds(typeof(MotionPosition))]
         public static Placed Evaluate(in TlFrame<MoveClip> frame)
-            => new Placed { Value = Ease.Lerp(frame.Clip.From, frame.Clip.To, frame.Clip.Ease.Evaluate(frame.Progress)), Priority = frame.Clip.Priority };
+            => new Placed { Value = Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease)), Priority = frame.Clip.Priority };
     }
 
     public struct StepTrack : ITlTrack<StepClip>
@@ -183,18 +196,24 @@ namespace Tl.Pack.Motion
     public struct ScaleTrack : ITlTrack<ScaleClip>
     {
         [Feeds(typeof(MotionScale))]
-        public static float3 Evaluate(in TlFrame<ScaleClip> frame) => Ease.Lerp(frame.Clip.From, frame.Clip.To, frame.Clip.Ease.Evaluate(frame.Progress));
+        public static float3 Evaluate(in TlFrame<ScaleClip> frame) => Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease));
     }
 
     public struct SpinTrack : ITlTrack<SpinClip>
     {
         [Feeds(typeof(MotionYaw))]
-        public static float Evaluate(in TlFrame<SpinClip> frame) => frame.Clip.FromYaw + (frame.Clip.ToYaw - frame.Clip.FromYaw) * frame.Clip.Ease.Evaluate(frame.Progress);
+        public static float Evaluate(in TlFrame<SpinClip> frame)
+        {
+            var weight = Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease);
+            if (weight == 1f) return frame.Clip.ToYaw;
+            if (weight == 0f) return frame.Clip.FromYaw;
+            return frame.Clip.FromYaw + (frame.Clip.ToYaw - frame.Clip.FromYaw) * weight;
+        }
     }
 
     public struct TintTrack : ITlTrack<TintClip>
     {
         [Feeds(typeof(MotionTint))]
-        public static Rgba Evaluate(in TlFrame<TintClip> frame) => Rgba.Lerp(frame.Clip.From, frame.Clip.To, frame.Clip.Ease.Evaluate(frame.Progress));
+        public static Rgba Evaluate(in TlFrame<TintClip> frame) => Rgba.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease));
     }
 }
