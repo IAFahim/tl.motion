@@ -36,17 +36,22 @@ namespace MotionDemo.Tests
             return curve;
         }
 
-        static float P(int within, int length) => length == 0 ? 0f : within / (float)length;
+        static float3 At(float3 from, float3 to, TlCurve curve, int within, int length)
+        {
+            if (within >= length - 1) return to;
+            var weight = curve.Evaluate(within / (float)(length - 1));
+            return from + (to - from) * weight;
+        }
 
         static float3 GlideAt(int tick) => tick < 60
-            ? Ease.Lerp(new float3(-2f, 0f, 0f), new float3(2f, 0f, 0f), Ramp().Evaluate(P(tick, 60)))
-            : Ease.Lerp(new float3(2f, 0f, 0f), new float3(-2f, 0f, 0f), Ramp().Evaluate(P(tick - 60, 60)));
+            ? At(new float3(-2f, 0f, 0f), new float3(2f, 0f, 0f), Ramp(), tick, 60)
+            : At(new float3(2f, 0f, 0f), new float3(-2f, 0f, 0f), Ramp(), tick - 60, 60);
 
         static float3 HopAt(int tick) => tick >= 40 && tick < 80
-            ? Ease.Lerp(new float3(4f, 0f, 0f), new float3(5.5f, 0f, 0f), Ramp().Evaluate(P(tick - 40, 40)))
-            : Ease.Lerp(new float3(4f, 0f, 0f), new float3(4f, 1f, 0f), Triangle().Evaluate(P(tick, 120)));
+            ? At(new float3(4f, 0f, 0f), new float3(5.5f, 0f, 0f), Ramp(), tick - 40, 40)
+            : At(new float3(4f, 0f, 0f), new float3(4f, 1f, 0f), Triangle(), tick, 120);
 
-        static float3 SwellAt(int tick) => Ease.Lerp(new float3(1f, 1f, 1f), new float3(1.5f, 1.5f, 1.5f), Triangle().Evaluate(P(tick, 90)));
+        static float3 SwellAt(int tick) => At(new float3(1f, 1f, 1f), new float3(1.5f, 1.5f, 1.5f), Triangle(), tick, 90);
 
         static bool Same(float3 a, float3 b)
             => BitConverter.SingleToInt32Bits(a.x) == BitConverter.SingleToInt32Bits(b.x)
