@@ -326,7 +326,7 @@ namespace TlPacks.Motion.Tests
                     if (tick < 0)
                         continue;
                     Near(Place + Vector3.forward * (3f * (passes + tick / 29f)), actor.transform.localPosition);
-                    var progress = tick / 30f;
+                    var progress = tick / 29f;
                     Assert.Less(Quaternion.Angle(Quaternion.AngleAxis(90f * progress, Vector3.up) * rest, actor.transform.localRotation), 0.1f);
                     Near(0.5f * new Vector3(1f + progress, 1f + 3f * progress, 1f + progress), actor.transform.localScale);
                 }
@@ -365,6 +365,36 @@ namespace TlPacks.Motion.Tests
             child.GetComponent<Renderer>().GetPropertyBlock(shown);
             Assert.AreEqual(3f, shown.GetFloat("_Mark"));
             Assert.IsFalse(shown.HasColor("_BaseColor"));
+        }
+
+        [TestCase(1)]
+        [TestCase(18)]
+        [TestCase(60)]
+        public void SeekingFromEitherSideShowsTheExactLastPose(int ticks)
+        {
+            using var stage = new Stage(2);
+            var actor = stage.Actor(Place, typeof(TlMove), typeof(TlSpin), typeof(TlScale), typeof(TlTint), typeof(MeshRenderer));
+            var length = ticks / 60.0;
+            stage.Clip(actor, 0, length, new Tl_Pack_Motion_MoveClip_TlData { From = new float3(0f), To = new float3(6f, 0f, 1f), Ease = Linear });
+            stage.Clip(actor, 0, length, new Tl_Pack_Motion_SpinClip_TlData { FromYaw = 0f, ToYaw = 90f, Ease = Linear });
+            stage.Clip(actor, 0, length, new Tl_Pack_Motion_ScaleClip_TlData { From = new float3(1f), To = new float3(2f, 4f, 2f), Ease = Linear });
+            stage.Clip(actor, 0, length, new Tl_Pack_Motion_TintClip_TlData
+            {
+                From = new Tl.Pack.Motion.Rgba(1f, 0f, 0f, 1f),
+                To = new Tl.Pack.Motion.Rgba(0f, 1f, 1f, 0.5f),
+                Ease = Linear
+            });
+            var block = new MaterialPropertyBlock();
+            var renderer = actor.GetComponent<Renderer>();
+            foreach (var tick in new[] { ticks - 1, ticks, ticks - 1 })
+            {
+                stage.At(tick);
+                Near(new Vector3(6f, 0f, 1f), actor.transform.localPosition);
+                Near(new Vector3(2f, 4f, 2f), actor.transform.localScale);
+                Assert.Less(Quaternion.Angle(Quaternion.AngleAxis(90f, Vector3.up), actor.transform.localRotation), 0.1f);
+                renderer.GetPropertyBlock(block);
+                Assert.AreEqual(new Color(0, 1, 1, 0.5f), block.GetColor("_BaseColor"));
+            }
         }
 
         [Test]

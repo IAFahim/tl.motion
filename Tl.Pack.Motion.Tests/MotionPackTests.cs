@@ -7,7 +7,7 @@ namespace Tl.Pack.Motion.Tests
 {
     public class MotionPackTests
     {
-        const ulong Pinned = 14881653450773647005UL;
+        const ulong Pinned = 1335420708725243860UL;
         const int Steps = 600;
 
         static ulong Mix(ulong h, float v) { var s = new global::Tl.TlStateHash { Value = h }; s.Float(v); return s.Value; }

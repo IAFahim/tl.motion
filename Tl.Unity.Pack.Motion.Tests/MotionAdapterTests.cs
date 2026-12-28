@@ -487,7 +487,7 @@ namespace TlPacks.Motion.Tests
                     }
                     if (frame >= 30 && frame <= 91)
                         positions[frame] = entities.GetComponentData<LocalTransform>(row).Position;
-                    if (frame == 90 && moveAfterStep) AssertNear(new float3(20f + 10f * (29f / 30f)), positions[90]);
+                    if (frame == 90 && moveAfterStep) AssertNear(new float3(30f), positions[90]);
                     if (frame == 91)
                     {
                         if (moveAfterStep) Assert.AreEqual(positions[90], positions[91], "the gap holds the last sampled Move position");
