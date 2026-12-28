@@ -29,7 +29,7 @@ namespace Tl.Pack.Motion
     public static class Ease
     {
         internal static float Weight(int tick, int length, TlCurve curve)
-            => tick >= length - 1 ? 1f : curve.Evaluate(StepTrack.Along(tick, length));
+            => tick >= length - 1 ? 1f : curve.Evaluate(tick / (float)(length - 1));
 
         public static float3 Lerp(float3 a, float3 b, float t)
         {
