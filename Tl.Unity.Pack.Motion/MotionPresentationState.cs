@@ -3,6 +3,7 @@ using Unity.Mathematics;
 
 namespace TlPacks.Motion
 {
+    [UnityEngine.Scripting.Preserve]
     internal sealed class MotionRewind : Tl.Unity.IKindModule
     {
         public void Register(Tl.Unity.KindRegistry registry)
