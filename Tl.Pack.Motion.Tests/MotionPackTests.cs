@@ -127,6 +127,165 @@ namespace Tl.Pack.Motion.Tests
             }
         }
 
+        static global::Tl.TlFrame<StepClip> StepDeltaFrame(StepClip clip, ushort within, ushort length, global::Tl.FrameFlags flags)
+            => new global::Tl.TlFrame<StepClip>(new global::Tl.Frame<global::Tl.TlNoSettings<StepClip>, StepClip>(
+                default, clip, within, length, within, 0, flags));
+
+        [BurstCompile(CompileSynchronously = true, FloatMode = FloatMode.Strict)]
+        struct FiniteStepDeltaJob : IJob
+        {
+            public NativeArray<float> Values;
+            public int Sign;
+            public float NegativeZero;
+            public global::Tl.FrameFlags Flags;
+
+            [BurstDiscard]
+            static void ManagedOnly(ref int sentinel) { sentinel = 0; }
+
+            public void Execute()
+            {
+                int sentinel = 1;
+                ManagedOnly(ref sentinel);
+                Values[0] = sentinel;
+                const float edge = 1.7014118346046923e38f;
+                var curve = default(global::Tl.TlCurve);
+                for (int i = 0; i < global::Tl.TlCurve.Samples; i++)
+                    curve[i] = (i < 8 ? -Sign : Sign) * edge;
+                Values[1] = curve.Evaluate(0f);
+                Values[2] = curve.Evaluate(1f);
+                var by = new global::Tl.Mathematics.float3(.5f, 0f, -.25f);
+                Write(3, StepTrack.Evaluate(StepDeltaFrame(new StepClip { Ease = curve, By = by }, 1, 2, Flags)));
+                by.y = NegativeZero;
+                Write(6, StepTrack.Evaluate(StepDeltaFrame(new StepClip { Ease = curve, By = by }, 1, 2, Flags)));
+                by.x = 1f;
+                by.y = 0f;
+                Write(9, StepTrack.Evaluate(StepDeltaFrame(new StepClip { Ease = curve, By = by }, 1, 2, Flags)));
+                by.x = .5f;
+                Write(12, StepTrack.Evaluate(StepDeltaFrame(new StepClip { Ease = curve, By = by }, 0, 2, Flags)));
+            }
+
+            void Write(int at, global::Tl.Mathematics.float3 value)
+            {
+                Values[at] = value.x;
+                Values[at + 1] = value.y;
+                Values[at + 2] = value.z;
+            }
+        }
+
+        static void StepBits(float expected, float actual, string label)
+            => Assert.AreEqual(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(actual), label);
+
+        static void AssertFiniteStepDelta(NativeArray<float> values, int sign, global::Tl.FrameFlags flags, float negativeZero)
+        {
+            const float edge = 1.7014118346046923e38f;
+            float direction = flags == global::Tl.FrameFlags.Reverse ? -1f : 1f;
+            float s = sign * direction;
+            StepBits(-sign * edge, values[1], "curve start");
+            StepBits(sign * edge, values[2], "curve end");
+            foreach (int at in new[] { 3, 6, 9, 12 })
+            {
+                float expectedX = at == 9 ? (s > 0f ? float.PositiveInfinity : float.NegativeInfinity)
+                    : at == 12 ? direction * 0f : s * edge;
+                float expectedY = at == 6 ? s * negativeZero : at == 12 ? direction * 0f : s * 0f;
+                float expectedZ = at == 12 ? direction * negativeZero : -s * (edge * .5f);
+                StepBits(expectedX, values[at], $"sign {sign}, flags {flags}, vector {at}.x");
+                StepBits(expectedY, values[at + 1], $"sign {sign}, flags {flags}, vector {at}.y");
+                StepBits(expectedZ, values[at + 2], $"sign {sign}, flags {flags}, vector {at}.z");
+            }
+        }
+
+        [Test]
+        public void FiniteStepDeltaKeepsRepresentableLanesInManagedAndBurst()
+        {
+            Assert.IsTrue(BurstCompiler.IsEnabled, "This test requires actual Burst execution.");
+            float negativeZero = BitConverter.Int32BitsToSingle(int.MinValue);
+            using var values = new NativeArray<float>(15, Allocator.TempJob);
+            foreach (int sign in new[] { 1, -1 })
+                foreach (var flags in new[] { default(global::Tl.FrameFlags), global::Tl.FrameFlags.Reverse })
+                {
+                    var job = new FiniteStepDeltaJob { Values = values, Sign = sign, NegativeZero = negativeZero, Flags = flags };
+                    job.Execute();
+                    Assert.AreEqual(0f, values[0], "Managed negative sentinel.");
+                    AssertFiniteStepDelta(values, sign, flags, negativeZero);
+                    job.Schedule().Complete();
+                    Assert.AreEqual(1f, values[0], "Native Burst sentinel.");
+                    AssertFiniteStepDelta(values, sign, flags, negativeZero);
+                }
+        }
+
+        [BurstCompile(CompileSynchronously = true, FloatMode = FloatMode.Strict)]
+        struct OrdinaryStepDeltaJob : IJob
+        {
+            public const int Cases = 432;
+            public NativeArray<float> Values;
+            public float NegativeZero;
+
+            [BurstDiscard]
+            static void ManagedOnly(ref int sentinel) { sentinel = 0; }
+
+            public void Execute()
+            {
+                int sentinel = 1;
+                ManagedOnly(ref sentinel);
+                Values[0] = sentinel;
+                int at = 1;
+                for (int shape = 0; shape < 4; shape++)
+                {
+                    var curve = default(global::Tl.TlCurve);
+                    for (int i = 0; i < global::Tl.TlCurve.Samples; i++)
+                        curve[i] = shape switch { 0 => i / 15f, 1 => 1f - i / 15f, 2 => ((i * 23) % 17 - 8) / 8f, _ => -1f };
+                    for (int lengthIndex = 0; lengthIndex < 9; lengthIndex++)
+                    {
+                        ushort length = lengthIndex switch { 0 => 1, 1 => 2, 2 => 3, 3 => 7, 4 => 16, 5 => 17, 6 => 60, 7 => 255, _ => 65535 };
+                        for (int tick = 0; tick < 3; tick++)
+                        {
+                            ushort within = (ushort)(tick == 0 ? 0 : tick == 1 ? (length - 1) / 2 : length - 1);
+                            for (int reverse = 0; reverse < 2; reverse++)
+                            {
+                                var flags = reverse == 0 ? default(global::Tl.FrameFlags) : global::Tl.FrameFlags.Reverse;
+                                for (int vector = 0; vector < 2; vector++)
+                                {
+                                    var by = vector == 0 ? new global::Tl.Mathematics.float3(.125f, 0f, -.5f)
+                                        : new global::Tl.Mathematics.float3(NegativeZero, -1.25f, 2f);
+                                    var clip = new StepClip { Ease = curve, By = by };
+                                    var actual = StepTrack.Evaluate(StepDeltaFrame(clip, within, length, flags));
+                                    float here = curve.Evaluate(StepTrack.Along(within, length));
+                                    float there = curve.Evaluate(within == 0 ? 0f : StepTrack.Along(within - 1, length));
+                                    var original = by * ((reverse == 0 ? 1 : -1) * (here - there));
+                                    Values[at++] = actual.x;
+                                    Values[at++] = actual.y;
+                                    Values[at++] = actual.z;
+                                    Values[at++] = original.x;
+                                    Values[at++] = original.y;
+                                    Values[at++] = original.z;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void OrdinaryStepDeltasKeepOriginalBitsInManagedAndBurst()
+        {
+            Assert.IsTrue(BurstCompiler.IsEnabled, "This test requires actual Burst execution.");
+            using var managed = new NativeArray<float>(1 + 6 * OrdinaryStepDeltaJob.Cases, Allocator.TempJob);
+            using var native = new NativeArray<float>(managed.Length, Allocator.TempJob);
+            float negativeZero = BitConverter.Int32BitsToSingle(int.MinValue);
+            new OrdinaryStepDeltaJob { Values = managed, NegativeZero = negativeZero }.Execute();
+            Assert.AreEqual(0f, managed[0], "Managed negative sentinel.");
+            new OrdinaryStepDeltaJob { Values = native, NegativeZero = negativeZero }.Schedule().Complete();
+            Assert.AreEqual(1f, native[0], "Native Burst sentinel.");
+            for (int at = 1; at < managed.Length; at += 6)
+                for (int lane = 0; lane < 3; lane++)
+                {
+                    StepBits(managed[at + lane + 3], managed[at + lane], $"managed case {at / 6}, lane {lane}");
+                    StepBits(native[at + lane + 3], native[at + lane], $"Burst case {at / 6}, lane {lane}");
+                    StepBits(managed[at + lane], native[at + lane], $"cross-host case {at / 6}, lane {lane}");
+                }
+        }
+
         [Test]
         public void ThreeLoopingObjectsGiveTheDotNetHashAndAllocateNothingWarm()
         {

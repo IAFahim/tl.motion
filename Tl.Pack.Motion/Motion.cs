@@ -216,7 +216,17 @@ namespace Tl.Pack.Motion
             int within = frame.WithinClip;
             float here = frame.Clip.Ease.Evaluate(Along(within, frame.ClipLength));
             float there = frame.Clip.Ease.Evaluate(within == 0 ? 0f : Along(within - 1, frame.ClipLength));
-            return frame.Clip.By * (frame.Direction * (here - there));
+            var delta = here - there;
+            if (float.IsInfinity(delta) && float.IsFinite(here) && float.IsFinite(there))
+                return StepWide(frame.Clip.By, here, there, frame.Direction);
+            return frame.Clip.By * (frame.Direction * delta);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static float3 StepWide(float3 by, float here, float there, int direction)
+        {
+            var delta = direction * ((double)here - there);
+            return new float3((float)(by.x * delta), (float)(by.y * delta), (float)(by.z * delta));
         }
     }
 
