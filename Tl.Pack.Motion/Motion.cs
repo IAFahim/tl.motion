@@ -28,8 +28,11 @@ namespace Tl.Pack.Motion
 
     public static class Ease
     {
-        internal static float Weight(int tick, int length, TlCurve curve)
-            => tick >= length - 1 ? 1f : curve.Evaluate(tick / (float)(length - 1));
+        internal static float Weight(int within, int length, TlCurve curve, bool isBackward)
+        {
+            var tick = isBackward && within > 0 ? within - 1 : within;
+            return tick >= length - 1 ? 1f : curve.Evaluate(tick / (float)(length - 1));
+        }
 
         public static float3 Lerp(float3 a, float3 b, float t)
         {
@@ -176,7 +179,7 @@ namespace Tl.Pack.Motion
     {
         [Feeds(typeof(MotionPosition))]
         public static Placed Evaluate(in TlFrame<MoveClip> frame)
-            => new Placed { Value = Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease)), Priority = frame.Clip.Priority };
+            => new Placed { Value = Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease, frame.IsBackward)), Priority = frame.Clip.Priority };
     }
 
     public struct StepTrack : ITlTrack<StepClip>
@@ -196,7 +199,7 @@ namespace Tl.Pack.Motion
     public struct ScaleTrack : ITlTrack<ScaleClip>
     {
         [Feeds(typeof(MotionScale))]
-        public static float3 Evaluate(in TlFrame<ScaleClip> frame) => Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease));
+        public static float3 Evaluate(in TlFrame<ScaleClip> frame) => Ease.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease, frame.IsBackward));
     }
 
     public struct SpinTrack : ITlTrack<SpinClip>
@@ -204,7 +207,7 @@ namespace Tl.Pack.Motion
         [Feeds(typeof(MotionYaw))]
         public static float Evaluate(in TlFrame<SpinClip> frame)
         {
-            var weight = Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease);
+            var weight = Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease, frame.IsBackward);
             if (weight == 1f) return frame.Clip.ToYaw;
             if (weight == 0f) return frame.Clip.FromYaw;
             return frame.Clip.FromYaw + (frame.Clip.ToYaw - frame.Clip.FromYaw) * weight;
@@ -214,6 +217,6 @@ namespace Tl.Pack.Motion
     public struct TintTrack : ITlTrack<TintClip>
     {
         [Feeds(typeof(MotionTint))]
-        public static Rgba Evaluate(in TlFrame<TintClip> frame) => Rgba.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease));
+        public static Rgba Evaluate(in TlFrame<TintClip> frame) => Rgba.Lerp(frame.Clip.From, frame.Clip.To, Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease, frame.IsBackward));
     }
 }

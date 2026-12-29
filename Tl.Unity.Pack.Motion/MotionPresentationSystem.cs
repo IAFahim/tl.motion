@@ -257,6 +257,13 @@ namespace TlPacks.Motion
 
         internal static void Present(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose, bool moveApplied)
         {
+            if ((spin.PutBack & 1) == 0) PresentPosition(ref transform, ref spin, in pose, moveApplied);
+            if ((spin.PutBack & 2) == 0) PresentYaw(ref transform, ref spin, in pose);
+            spin.PutBack = 0;
+        }
+
+        static void PresentPosition(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose, bool moveApplied)
+        {
             var position = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
             if ((pose.Has & 1) == 0)
                 spin.OffsetTaken = 0;
@@ -275,7 +282,10 @@ namespace TlPacks.Motion
                 transform.Position = spin.PositionOffset + position;
             }
             spin.PreviousPosition = position;
+        }
 
+        static void PresentYaw(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose)
+        {
             var yawMoved = spin.RestTaken == 0 || pose.Yaw != spin.LastShownYaw;
             if (spin.RestTaken == 0)
             {

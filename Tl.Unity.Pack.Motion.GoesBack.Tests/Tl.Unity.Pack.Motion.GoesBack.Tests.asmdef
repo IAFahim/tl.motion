@@ -1,0 +1,63 @@
+{
+  "name": "Tl.Unity.Pack.Motion.GoesBack.Tests",
+  "rootNamespace": "TlPacks.Motion.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Bake",
+    "Tl.Unity.Testing",
+    "Tl.Pack.Motion",
+    "Tl.Unity.Pack.Motion",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Entities.Graphics",
+    "Unity.Mathematics",
+    "Unity.Transforms",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "allowUnsafeCode": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TL_PACK_UNITY",
+    "UNITY_INCLUDE_TESTS",
+    "TL_PACK_MOTION",
+    "TL_ENTITIES",
+    "TL_GRAPHICS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_PACK_UNITY"
+    },
+    {
+      "name": "com.tl.pack.motion",
+      "expression": "0.0.0",
+      "define": "TL_PACK_MOTION"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "0.0.0",
+      "define": "TL_URP"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    },
+    {
+      "name": "com.unity.entities.graphics",
+      "expression": "",
+      "define": "TL_GRAPHICS"
+    }
+  ],
+  "noEngineReferences": false
+}

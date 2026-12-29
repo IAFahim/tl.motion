@@ -397,6 +397,59 @@ namespace TlPacks.Motion.Tests
             }
         }
 
+        static string Exactly(GameObject actor)
+        {
+            var body = actor.transform;
+            var block = new MaterialPropertyBlock();
+            var renderer = actor.GetComponent<Renderer>();
+            renderer.GetPropertyBlock(block);
+            var (place, turn, size, color) = (body.localPosition, body.localRotation, body.localScale, block.GetColor("_BaseColor"));
+            return $"{place.x:R} {place.y:R} {place.z:R} | {turn.x:R} {turn.y:R} {turn.z:R} {turn.w:R} | {size.x:R} {size.y:R} {size.z:R} | {renderer.HasPropertyBlock()} {color.r:R} {color.g:R} {color.b:R} {color.a:R}";
+        }
+
+        [Test]
+        public void EveryMotionGoesBackExactly([NUnit.Framework.Range(1, 20)] int seed)
+        {
+            var random = new System.Random(seed);
+            float Some() => (float)random.NextDouble() * 7f - 3f;
+            float3 Any() => new float3(Some(), Some(), Some());
+            Tl.Pack.Motion.Rgba Color() => new Tl.Pack.Motion.Rgba(Some(), Some(), Some(), Some());
+            AnimationCurve Bend() => new AnimationCurve(new Keyframe(0f, Some()), new Keyframe(0.4f, Some()), new Keyframe(1f, Some()));
+            using var stage = new Stage(1);
+            var actor = stage.Actor(Place, typeof(TlStep), typeof(TlMove), typeof(TlSpin), typeof(TlScale), typeof(TlTint), typeof(MeshRenderer));
+            actor.transform.localRotation = Quaternion.Euler(10.1f, 20.3f, 30.7f);
+            actor.transform.localScale = new Vector3(1.1f, 0.7f, 0.3f);
+            for (var i = 0; i < 9; i++)
+            {
+                var start = random.Next(0, 40) / 60.0;
+                var seconds = random.Next(1, 18) / 60.0;
+                switch (i % 5)
+                {
+                    case 0: stage.Clip(actor, start, seconds, new Tl_Pack_Motion_StepClip_TlData { By = Any(), Ease = Bend() }); break;
+                    case 1: stage.Clip(actor, start, seconds, new Tl_Pack_Motion_MoveClip_TlData { From = Any(), To = Any(), Ease = Bend(), Priority = random.Next(3) }); break;
+                    case 2: stage.Clip(actor, start, seconds, new Tl_Pack_Motion_SpinClip_TlData { FromYaw = Some() * 40f, ToYaw = Some() * 40f, Ease = Bend() }); break;
+                    case 3: stage.Clip(actor, start, seconds, new Tl_Pack_Motion_ScaleClip_TlData { From = Any(), To = Any(), Ease = Bend() }); break;
+                    default: stage.Clip(actor, start, seconds, new Tl_Pack_Motion_TintClip_TlData { From = Color(), To = Color(), Ease = Bend() }); break;
+                }
+            }
+            var seen = new string[60];
+            for (var tick = 0; tick < 60; tick++)
+            {
+                stage.At(tick);
+                seen[tick] = Exactly(actor);
+            }
+            Assert.AreNotEqual(seen[0], seen[59]);
+            void Same(int tick)
+            {
+                stage.At(tick);
+                Assert.AreEqual(seen[tick], Exactly(actor), "tick " + tick);
+            }
+            for (var tick = 59; tick >= 0; tick--) Same(tick);
+            for (var tick = 0; tick < 60; tick++) Same(tick);
+            for (var tick = 58; tick >= 20; tick -= 7) Same(tick);
+            for (var tick = 23; tick < 60; tick++) Same(tick);
+        }
+
         [Test]
         public void WarmTicksAllocateNothing()
         {
