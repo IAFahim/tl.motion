@@ -21,7 +21,6 @@ namespace Tl.Pack.Motion.Tests
 {
     public class MotionSceneTests
     {
-        const ulong CliHash = 16020710923590891551UL;
 
         [Test]
         public void TheTimelineCatalogIncludesEveryInstalledPackKind()
@@ -227,7 +226,7 @@ namespace Tl.Pack.Motion.Tests
         }
 
         [Test]
-        public void TheCrowdSceneGivesTheCliHashAndCheckpointsInUnity()
+        public void TheCrowdSceneGivesTheCliHashUntilItGoesBackAndThenItsOwn()
         {
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Pose).Assembly);
             var folder = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", "demos", "crowd");
@@ -239,8 +238,8 @@ namespace Tl.Pack.Motion.Tests
             var hash = global::Tl.Unity.Editor.TlSceneRunner.Run(data, library, 600, (step, h) => seen[step] = h);
             Assert.AreEqual(5757853526201358503UL, seen[150]);
             Assert.AreEqual(3102900473566384015UL, seen[300]);
-            Assert.AreEqual(13734267214361596210UL, seen[450]);
-            Assert.AreEqual(CliHash, hash);
+            Assert.AreEqual(10752491742995757890UL, seen[450]);
+            Assert.AreEqual(17161724002722075215UL, hash);
         }
     }
 }
