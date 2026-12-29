@@ -127,6 +127,83 @@ namespace Tl.Pack.Motion.Tests
             }
         }
 
+        [BurstCompile(CompileSynchronously = true, FloatMode = FloatMode.Strict)]
+        struct FiniteExtrapolationJob : IJob
+        {
+            public NativeArray<float> Values;
+            public float From;
+            public float To;
+            public float Weight;
+            public global::Tl.FrameFlags Flags;
+
+            [BurstDiscard]
+            static void ManagedOnly(ref int sentinel) { sentinel = 0; }
+
+            global::Tl.TlFrame<T> Sample<T>(T clip) where T : unmanaged
+            {
+                ushort tick = Flags == global::Tl.FrameFlags.Reverse ? (ushort)2 : (ushort)1;
+                return new global::Tl.TlFrame<T>(new global::Tl.Frame<global::Tl.TlNoSettings<T>, T>(
+                    default, clip, tick, 3, tick, 0, Flags));
+            }
+
+            public void Execute()
+            {
+                int sentinel = 1;
+                ManagedOnly(ref sentinel);
+                Values[0] = sentinel;
+                var from = new global::Tl.Mathematics.float3(From, To, 4f);
+                var to = new global::Tl.Mathematics.float3(To, From, 8f);
+                var curve = global::Tl.TlCurve.Constant(Weight);
+                var move = MoveTrack.Evaluate(Sample(new MoveClip { From = from, To = to, Ease = curve })).Value;
+                var scale = ScaleTrack.Evaluate(Sample(new ScaleClip { From = from, To = to, Ease = curve }));
+                var yaw = SpinTrack.Evaluate(Sample(new SpinClip { FromYaw = From, ToYaw = To, Ease = curve }));
+                var color = TintTrack.Evaluate(Sample(new TintClip
+                {
+                    From = new Rgba(From, To, 4f, From),
+                    To = new Rgba(To, From, 8f, To),
+                    Ease = curve
+                }));
+                Values[1] = move.x; Values[2] = move.y; Values[3] = move.z;
+                Values[4] = scale.x; Values[5] = scale.y; Values[6] = scale.z;
+                Values[7] = yaw;
+                Values[8] = color.R; Values[9] = color.G; Values[10] = color.B; Values[11] = color.A;
+            }
+        }
+
+        [TestCase(2f, 1)]
+        [TestCase(2f, -1)]
+        [TestCase(-2f, 1)]
+        [TestCase(-2f, -1)]
+        public void FiniteExtrapolationKeepsRepresentableLanesInManagedAndBurst(float weight, int sign)
+        {
+            Assert.IsTrue(BurstCompiler.IsEnabled, "This test requires actual Burst execution.");
+            var high = BitConverter.Int32BitsToSingle(0x7f400000);
+            var low = BitConverter.Int32BitsToSingle(0x7e800000);
+            var from = sign * (weight > 0f ? high : low);
+            var to = sign * (weight > 0f ? low : high);
+            var expected = sign * (weight > 0f ? -low : -high);
+            var overflow = sign > 0 ? float.PositiveInfinity : float.NegativeInfinity;
+            var middle = 4f + 4f * weight;
+            using var values = new NativeArray<float>(12, Allocator.TempJob);
+            foreach (var flags in new[] { default(global::Tl.FrameFlags), global::Tl.FrameFlags.Reverse })
+            {
+                var job = new FiniteExtrapolationJob { Values = values, From = from, To = to, Weight = weight, Flags = flags };
+                job.Execute();
+                Assert.AreEqual(0f, values[0], "Managed negative sentinel.");
+                AssertExtrapolation(values, expected, overflow, middle);
+                job.Schedule().Complete();
+                Assert.AreEqual(1f, values[0], "Native Burst sentinel.");
+                AssertExtrapolation(values, expected, overflow, middle);
+            }
+        }
+
+        static void AssertExtrapolation(NativeArray<float> values, float expected, float overflow, float middle)
+        {
+            foreach (int i in new[] { 1, 4, 7, 8, 11 }) StepBits(expected, values[i], "Finite lane " + i);
+            foreach (int i in new[] { 2, 5, 9 }) StepBits(overflow, values[i], "Genuine overflow lane " + i);
+            foreach (int i in new[] { 3, 6, 10 }) StepBits(middle, values[i], "Ordinary lane " + i);
+        }
+
         static global::Tl.TlFrame<StepClip> StepDeltaFrame(StepClip clip, ushort within, ushort length, global::Tl.FrameFlags flags)
             => new global::Tl.TlFrame<StepClip>(new global::Tl.Frame<global::Tl.TlNoSettings<StepClip>, StepClip>(
                 default, clip, within, length, within, 0, flags));

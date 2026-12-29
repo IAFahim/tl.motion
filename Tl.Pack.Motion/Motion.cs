@@ -44,13 +44,13 @@ namespace Tl.Pack.Motion
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static float LerpScalar(float a, float b, float t)
         {
-            var span = b - a;
-            return float.IsInfinity(span) ? LerpOverflow(a, b, t, span) : a + span * t;
+            var result = a + (b - a) * t;
+            return float.IsFinite(result) ? result : LerpOverflow(a, b, t, result);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static float LerpOverflow(float a, float b, float t, float span)
-            => float.IsFinite(a) && float.IsFinite(b) ? (float)((double)a + ((double)b - a) * t) : a + span * t;
+        static float LerpOverflow(float a, float b, float t, float result)
+            => float.IsFinite(a) && float.IsFinite(b) ? (float)((double)a + ((double)b - a) * t) : result;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float3 Lerp(float3 a, float3 b, float t)
