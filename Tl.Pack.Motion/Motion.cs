@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Tl.Mathematics;
 
 namespace Tl.Pack.Motion
@@ -18,12 +19,18 @@ namespace Tl.Pack.Motion
             A = a;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Rgba Lerp(Rgba a, Rgba b, float t)
         {
             if (t == 1f) return b;
             if (t == 0f) return a;
-            return new Rgba(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
+            var result = new Rgba(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t, a.A + (b.A - a.A) * t);
+            return float.IsFinite(((result.R + result.G) + result.B) + result.A) ? result : LerpWide(a, b, t);
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static Rgba LerpWide(Rgba a, Rgba b, float t)
+            => new Rgba(Ease.LerpScalar(a.R, b.R, t), Ease.LerpScalar(a.G, b.G, t), Ease.LerpScalar(a.B, b.B, t), Ease.LerpScalar(a.A, b.A, t));
     }
 
     public static class Ease
@@ -34,12 +41,29 @@ namespace Tl.Pack.Motion
             return tick >= length - 1 ? 1f : curve.Evaluate(tick / (float)(length - 1));
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static float LerpScalar(float a, float b, float t)
+        {
+            var span = b - a;
+            return float.IsInfinity(span) ? LerpOverflow(a, b, t, span) : a + span * t;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static float LerpOverflow(float a, float b, float t, float span)
+            => float.IsFinite(a) && float.IsFinite(b) ? (float)((double)a + ((double)b - a) * t) : a + span * t;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float3 Lerp(float3 a, float3 b, float t)
         {
             if (t == 1f) return b;
             if (t == 0f) return a;
-            return a + (b - a) * t;
+            var result = a + (b - a) * t;
+            return float.IsFinite((result.x + result.y) + result.z) ? result : LerpWide(a, b, t);
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static float3 LerpWide(float3 a, float3 b, float t)
+            => new float3(LerpScalar(a.x, b.x, t), LerpScalar(a.y, b.y, t), LerpScalar(a.z, b.z, t));
     }
 
     [TlState]
@@ -210,7 +234,7 @@ namespace Tl.Pack.Motion
             var weight = Ease.Weight(frame.WithinClip, frame.ClipLength, frame.Clip.Ease, frame.IsBackward);
             if (weight == 1f) return frame.Clip.ToYaw;
             if (weight == 0f) return frame.Clip.FromYaw;
-            return frame.Clip.FromYaw + (frame.Clip.ToYaw - frame.Clip.FromYaw) * weight;
+            return Ease.LerpScalar(frame.Clip.FromYaw, frame.Clip.ToYaw, weight);
         }
     }
 
