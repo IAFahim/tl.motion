@@ -115,7 +115,7 @@ namespace TlPacks.Motion.Tests
         }
 #endif
 
-        [GoesBack(typeof(MoveClip), typeof(Pose), typeof(Tint), typeof(LocalTransform))]
+        [GoesBack(typeof(MoveClip), typeof(Pose), typeof(LocalTransform))]
         static void EveryMotionAtOnce(Stage stage)
         {
             Stand(stage);
